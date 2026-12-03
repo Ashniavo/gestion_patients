@@ -1,0 +1,5 @@
+target/
+*.class
+*.war
+.vscode/
+src/main/resources/config.properties
