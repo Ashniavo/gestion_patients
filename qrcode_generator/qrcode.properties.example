@@ -1,0 +1,15 @@
+# Endpoint securise de PatientApiController et cle api.key de config.properties.
+api.url=http://127.0.0.1:8090/gestion_patients/api/rest/patients
+api.key=CHANGEZ_MOI
+
+# DocumentRoot du VirtualHost Apache CDN.
+repertoire=/var/www/cdn
+
+# URL de PHP encodee dans le QR code ; {id} sera remplace par l'identifiant.
+url.php=http://cdn.gestion-patients.local/patient.php?id={id}
+
+# Delai entre les synchronisations, en secondes (0 = une seule passe).
+intervalle.secondes=30
+
+# Taille des images QR en pixels.
+taille=300

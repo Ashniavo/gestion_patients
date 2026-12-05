@@ -6,9 +6,9 @@ if [ -n "${1:-}" ] && [[ "$1" != --* ]]; then
     PROJECT_DIR="$1"
     shift
 fi
-cd "$PROJECT_DIR"
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
 
-mvn -q package -DskipTests
+mvn -q -f "$PROJECT_DIR/qrcode_generator/pom.xml" package -DskipTests
 
 JAVA_CANDIDATES=()
 if [ -n "${JAVA_HOME:-}" ]; then
@@ -40,5 +40,5 @@ if [ -z "$JAVA_BIN" ]; then
     exit 1
 fi
 
-"$JAVA_BIN" -cp "target/classes:target/gestion_patients/WEB-INF/lib/*" \
-    sharon.app.qr.PatientQrGenerator "$@"
+cd "$PROJECT_DIR/qrcode_generator"
+"$JAVA_BIN" -jar target/qrcode-generator-1.0-jar-with-dependencies.jar "$@"
