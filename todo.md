@@ -92,6 +92,7 @@ Avec VirtualHost de Apache pour le cdn.
     - http://{cdnBaseUrl}/patient/{id}/qrcode/{id}-qrcode.jpeg
   - [x] afficher avec img l'image
   - [x] construire une classe util pour construire le string url
+- [x] Generateur autonome versionne dans `qrcode_generator/` avec configuration locale ignoree par Git
 
 # Sprint3
 -separer les actions en utilisant RABBIT-MQ [message broker]

@@ -29,6 +29,10 @@
                     <dd><c:out value="${patient.email}" /></dd>
                 </div>
             </dl>
+
+            <h2>QR code</h2>
+            <img class="qr-code" src="<c:out value='${qrCodeUrl}' />" alt="QR code du patient">
+
             <div class="actions">
                 <a class="button" href="${ctx}/api/patients/edit?id=${patient.id}">Modifier</a>
             </div>

@@ -10,37 +10,62 @@ if ($patientId === false || $patientId === null) {
     $errorMessage = 'Identifiant de patient invalide.';
     $patient = null;
 } else {
-    $apiUrl = 'http://127.0.0.1:8090/gestion_patients/api/patients/findById?id=' . $patientId;
-    $context = stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'header' => "Accept: application/json\r\n",
-            'timeout' => 5,
-            'ignore_errors' => true,
-        ],
-    ]);
+    $apiKey = getenv('GESTION_PATIENTS_API_KEY');
+    $apiBaseUrl = getenv('GESTION_PATIENTS_API_URL')
+        ?: 'http://127.0.0.1:8090/gestion_patients/api/rest/patients/find';
 
-    $json = @file_get_contents($apiUrl, false, $context);
-    $statusCode = 0;
-    foreach ($http_response_header ?? [] as $header) {
-        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) {
-            $statusCode = (int) $matches[1];
-            break;
-        }
-    }
-
-    $patient = is_string($json) ? json_decode($json, true) : null;
-    if ($statusCode >= 500 || $json === false) {
-        http_response_code(502);
-        $errorMessage = 'Le service des patients est temporairement indisponible.';
-        $patient = null;
-    } elseif ($statusCode >= 400 || !is_array($patient) || !isset($patient['id'])) {
-        http_response_code(404);
-        $errorMessage = 'Patient introuvable.';
+    if ($apiKey === false || trim($apiKey) === '') {
+        http_response_code(500);
+        $errorMessage = 'La cle API du service patient n’est pas configuree.';
         $patient = null;
     } else {
-        http_response_code(200);
-        $errorMessage = null;
+        $apiUrl = $apiBaseUrl . '?' . http_build_query([
+            'id' => $patientId,
+            'key' => $apiKey,
+        ]);
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "Accept: application/json\r\n",
+                'timeout' => 5,
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        $json = @file_get_contents($apiUrl, false, $context);
+        $statusCode = 0;
+        foreach ($http_response_header ?? [] as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) {
+                $statusCode = (int) $matches[1];
+                break;
+            }
+        }
+
+        $patient = is_string($json) ? json_decode($json, true) : null;
+        if ($json === false || $statusCode >= 500 || $statusCode === 0) {
+            http_response_code(502);
+            $errorMessage = 'Le service des patients est temporairement indisponible.';
+            $patient = null;
+        } elseif ($statusCode === 401 || $statusCode === 403) {
+            http_response_code(502);
+            $errorMessage = 'Le service des patients refuse la cle API configuree.';
+            $patient = null;
+        } elseif ($statusCode === 404) {
+            http_response_code(404);
+            $errorMessage = 'Patient introuvable.';
+            $patient = null;
+        } elseif ($statusCode >= 400) {
+            http_response_code(502);
+            $errorMessage = 'Le service des patients a retourne une erreur.';
+            $patient = null;
+        } elseif (!is_array($patient) || !isset($patient['id'])) {
+            http_response_code(502);
+            $errorMessage = 'Le service des patients a retourne une reponse invalide.';
+            $patient = null;
+        } else {
+            http_response_code(200);
+            $errorMessage = null;
+        }
     }
 }
 

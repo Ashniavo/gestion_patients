@@ -7,6 +7,7 @@ import sharon.app.dto.PatientDto;
 import sharon.app.helper.PatientHelper;
 import sharon.app.models.Patient;
 import sharon.app.service.PatientService;
+import sharon.app.util.CdnUtil;
 import sharon.sprintmvc.annotation.Controller;
 import sharon.sprintmvc.annotation.NeedLogin;
 import sharon.sprintmvc.annotation.Param;
@@ -88,13 +89,10 @@ public class PatientController {
         }
         ModelAndView mav = new ModelAndView();
         mav.addValue("patient", p.get());
+        mav.addValue("qrCodeUrl", CdnUtil.qrCodeUrl(p.get().getId()));
         mav.setView("patients/detailPatient");
         return mav;
     }
-
-    
-
-   
 
     // ---------- Utilitaires ----------
     private ModelAndView formulaire(PatientDto dto, String action, String titre, List<String> erreurs) {
