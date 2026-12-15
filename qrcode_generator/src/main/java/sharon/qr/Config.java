@@ -10,20 +10,22 @@ import java.util.Properties;
 
 public final class Config {
 
-    public final String apiUrl;
-    public final String apiKey;
+    public final String rabbitHost;
+    public final int rabbitPort;
+    public final String rabbitUser;
+    public final String rabbitPassword;
     public final Path repertoire;
     public final String urlPhp;
-    public final long intervalleSecondes;
     public final int taille;
 
-    private Config(String apiUrl, String apiKey, Path repertoire, String urlPhp,
-                   long intervalleSecondes, int taille) {
-        this.apiUrl = apiUrl;
-        this.apiKey = apiKey;
+    private Config(String rabbitHost, int rabbitPort, String rabbitUser, String rabbitPassword,
+                   Path repertoire, String urlPhp, int taille) {
+        this.rabbitHost = rabbitHost;
+        this.rabbitPort = rabbitPort;
+        this.rabbitUser = rabbitUser;
+        this.rabbitPassword = rabbitPassword;
         this.repertoire = repertoire;
         this.urlPhp = urlPhp;
-        this.intervalleSecondes = intervalleSecondes;
         this.taille = taille;
     }
 
@@ -33,12 +35,13 @@ public final class Config {
             properties.load(reader);
         }
 
-        String apiUrl = obligatoire(properties, "api.url");
-        validerUrl(apiUrl, "api.url");
-        String apiKey = obligatoire(properties, "api.key");
-        if ("CHANGEZ_MOI".equalsIgnoreCase(apiKey)) {
-            throw new IllegalArgumentException("Remplacez la valeur exemple de api.key");
+        String rabbitHost = obligatoire(properties, "rabbitmq.host", "RABBITMQ_HOST");
+        int rabbitPort = entier(properties, "rabbitmq.port", "RABBITMQ_PORT", 5672);
+        if (rabbitPort < 1 || rabbitPort > 65535) {
+            throw new IllegalArgumentException("rabbitmq.port doit etre compris entre 1 et 65535");
         }
+        String rabbitUser = obligatoire(properties, "rabbitmq.user", "RABBITMQ_USER");
+        String rabbitPassword = obligatoire(properties, "rabbitmq.password", "RABBITMQ_PASSWORD");
 
         String urlPhp = obligatoire(properties, "url.php");
         if (!urlPhp.contains("{id}")) {
@@ -51,13 +54,8 @@ public final class Config {
             throw new IllegalArgumentException("taille doit etre comprise entre 100 et 2000");
         }
 
-        long intervalleSecondes = entierLong(properties, "intervalle.secondes", 30);
-        if (intervalleSecondes < 0 || intervalleSecondes > Long.MAX_VALUE / 1000) {
-            throw new IllegalArgumentException("intervalle.secondes est hors limites");
-        }
-
-        return new Config(apiUrl, apiKey, Path.of(obligatoire(properties, "repertoire")),
-                urlPhp, intervalleSecondes, taille);
+        return new Config(rabbitHost, rabbitPort, rabbitUser, rabbitPassword,
+                Path.of(obligatoire(properties, "repertoire")), urlPhp, taille);
     }
 
     public String urlPourPatient(int id) {
@@ -75,6 +73,14 @@ public final class Config {
         return valeur.trim();
     }
 
+    private static String obligatoire(Properties properties, String cle, String environnement) {
+        String valeur = System.getenv(environnement);
+        if (valeur != null && !valeur.isBlank()) {
+            return valeur.trim();
+        }
+        return obligatoire(properties, cle);
+    }
+
     private static void validerUrl(String valeur, String cle) {
         try {
             URI uri = URI.create(valeur);
@@ -89,22 +95,29 @@ public final class Config {
     }
 
     private static int entier(Properties properties, String cle, int defaut) {
-        long valeur = entierLong(properties, cle, defaut);
-        if (valeur < Integer.MIN_VALUE || valeur > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(cle + " doit etre un entier valide");
-        }
-        return (int) valeur;
-    }
-
-    private static long entierLong(Properties properties, String cle, long defaut) {
         String valeur = properties.getProperty(cle);
         if (valeur == null || valeur.isBlank()) {
             return defaut;
         }
         try {
-            return Long.parseLong(valeur.trim());
+            return Integer.parseInt(valeur.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(cle + " doit etre un entier : " + valeur, e);
+            throw new IllegalArgumentException(cle + " doit etre un entier valide", e);
+        }
+    }
+
+    private static int entier(Properties properties, String cle, String environnement, int defaut) {
+        String valeur = System.getenv(environnement);
+        if (valeur == null || valeur.isBlank()) {
+            valeur = properties.getProperty(cle);
+        }
+        if (valeur == null || valeur.isBlank()) {
+            return defaut;
+        }
+        try {
+            return Integer.parseInt(valeur.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(cle + " doit etre un entier valide", e);
         }
     }
 }

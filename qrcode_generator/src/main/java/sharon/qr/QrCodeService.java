@@ -78,6 +78,9 @@ public final class QrCodeService {
         } finally {
             Files.deleteIfExists(temporary);
         }
+        if (!target.toFile().setReadable(true, false)) {
+            throw new IOException("Impossible de rendre le QR code lisible par le serveur web");
+        }
         return target;
     }
 

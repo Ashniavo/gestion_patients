@@ -62,14 +62,14 @@ public class PatientDao {
     }
 
     /** Cree le compte utilisateur (role du compte) ET la fiche patient, dans une transaction. */
-    public void insert(Utilisateur u) {
+    public int insert(Utilisateur u) {
         String sqlUser = "INSERT INTO utilisateur (nom, email, mot_de_passe, role_id) "
                        + "VALUES (?, ?, ?, (SELECT id FROM role WHERE nom = ?))";
         String sqlPatient = "INSERT INTO patient (utilisateur_id) VALUES (?)";
         try (Connection c = Db.getConnection()) {
             c.setAutoCommit(false);
             try (PreparedStatement psU = c.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS);
-                 PreparedStatement psP = c.prepareStatement(sqlPatient)) {
+                 PreparedStatement psP = c.prepareStatement(sqlPatient, Statement.RETURN_GENERATED_KEYS)) {
                 psU.setString(1, u.getNom());
                 psU.setString(2, u.getEmail());
                 psU.setString(3, u.getMotDePasse());
@@ -82,7 +82,15 @@ public class PatientDao {
                     psP.setInt(1, keys.getInt(1));
                 }
                 psP.executeUpdate();
+                int patientId;
+                try (ResultSet keys = psP.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("Aucun id genere pour le patient");
+                    }
+                    patientId = keys.getInt(1);
+                }
                 c.commit();
+                return patientId;
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;

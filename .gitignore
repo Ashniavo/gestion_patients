@@ -3,3 +3,4 @@ target/
 *.war
 .vscode/
 src/main/resources/config.properties
+.env

@@ -94,7 +94,22 @@ Avec VirtualHost de Apache pour le cdn.
   - [x] construire une classe util pour construire le string url
 - [x] Generateur autonome versionne dans `qrcode_generator/` avec configuration locale ignoree par Git
 
-# Sprint3
--separer les actions en utilisant RABBIT-MQ [message broker]
-MESSAGE BROKER->PORT(QUEUE)->PRODUCTEUR->CONSUMER
-METTRE DANS CONSUMER stand alone qrcode
+# Sprint 3
+Separer les actions avec RabbitMQ (message broker).
+Producer = application Java ; Consumer = `qrcode_generator` (programme autonome).
+A la creation d'un patient, l'application publie un message dans la file `qrcode`
+et le consumer genere le QR code correspondant.
+
+- [x] Configurer RabbitMQ via Docker Compose et declarer la file durable `qrcode`
+- [x] Demarrer RabbitMQ et verifier qu'il est actif
+- [x] Producer (application Java)
+  - [x] ajouter la dependance amqp-client
+  - [x] configurer rabbitmq.host / port / user / password
+  - [x] PatientDao.insert() retourne l'id du patient cree
+  - [x] creer QrCodePublisher.publier(patientId)
+  - [x] appeler le publisher dans PatientService.creer()
+- [x] Consumer (`qrcode_generator`)
+  - [x] ajouter la dependance amqp-client
+  - [x] remplacer le polling (PatientClient) par l'ecoute de la file
+  - [x] a chaque message : generer et sauvegarder le QR code (QrCodeService)
+  - [x] ack si succes, nack si echec
