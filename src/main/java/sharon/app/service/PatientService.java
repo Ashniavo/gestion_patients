@@ -8,10 +8,12 @@ import sharon.app.dto.PatientDto;
 import sharon.app.helper.PatientHelper;
 import sharon.app.models.Patient;
 import sharon.app.models.Utilisateur;
+import sharon.app.service.QrCodePublisher;
 
 public class PatientService {
 
     private final PatientDao dao = new PatientDao();
+    private final QrCodePublisher qrCodePublisher = new QrCodePublisher();
 
     public List<Patient> getAllPatients() {
         return dao.findAll();
@@ -30,7 +32,8 @@ public class PatientService {
         if (!erreurs.isEmpty()) {
             return erreurs;
         }
-        dao.insert(PatientHelper.remplir(new Utilisateur(), dto));
+        int patientId = dao.insert(PatientHelper.remplir(new Utilisateur(), dto));
+        qrCodePublisher.publier(patientId);
         return erreurs;
     }
 
